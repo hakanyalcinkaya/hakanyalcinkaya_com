@@ -10,10 +10,12 @@ from account.models import AccountEvent, InstructorProfile, PageView, User
 class UserAdmin(BaseUserAdmin):
     ordering = ("email",)
     list_display = ("email", "first_name", "last_name", "is_staff", "is_active", "date_joined")
+    list_filter = ("is_staff", "is_superuser", "is_active", "groups", "weekly_progress_email", "email_tester")
     search_fields = ("email", "first_name", "last_name")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         (_("Kişisel bilgiler"), {"fields": ("first_name", "last_name")}),
+        (_("E-posta"), {"fields": ("weekly_progress_email", "email_tester")}),
         (
             _("Yetkiler"),
             {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},

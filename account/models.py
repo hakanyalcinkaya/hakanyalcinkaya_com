@@ -1,6 +1,7 @@
 from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.contrib.postgres.indexes import GinIndex
+from django.core import signing
 from django.db import models
 from django.db.models import OuterRef, Subquery
 from django.db.models.functions import Lower
@@ -21,6 +22,8 @@ def lower_tr(text):
 # siparişi) set_unusable_password ile "!" önekli tutulur.
 PASSWORD_SET = ~models.Q(password__startswith=UNUSABLE_PASSWORD_PREFIX)
 
+WEEKLY_REPORT_SALT = "account.weekly_report"
+
 
 class UserQuerySet(models.QuerySet):
     def with_email(self, email):
@@ -35,6 +38,14 @@ class UserQuerySet(models.QuerySet):
 
     def without_password(self):
         return self.exclude(PASSWORD_SET)
+
+    def for_weekly_report_token(self, token):
+        """Kapatma bağlantısındaki anahtarın sahibi; anahtar geçersizse boş."""
+        try:
+            pk = signing.loads(token, salt=WEEKLY_REPORT_SALT)
+        except signing.BadSignature:
+            return self.none()
+        return self.filter(pk=pk)
 
     def with_visitor(self):
         """visitor: son kayıt ya da girişin ziyaretçi bilgileri (AccountEvent.data), yoksa None."""
@@ -77,6 +88,14 @@ class User(BaseUUID, AbstractUser):
     cursor_spotlight = models.BooleanField(
         _("imleç ışık efekti"), default=True, help_text=_("Kartlarda ve sayfada imleci izleyen vurgu ışığı.")
     )
+    weekly_progress_email = models.BooleanField(
+        _("haftalık ilerleme raporu"), default=True, help_text=_("Her pazartesi bitmemiş kurslarındaki ilerlemeyi özetleyen e-posta.")
+    )
+    email_tester = models.BooleanField(
+        _("e-posta test alıcısı"),
+        default=False,
+        help_text=_("Haftalık ilerleme raporunun test gönderimi yalnız bu kullanıcılara, kendi verileriyle gider."),
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -93,6 +112,17 @@ class User(BaseUUID, AbstractUser):
 
     def __str__(self):
         return self.email
+
+    def weekly_report_token(self):
+        """Haftalık ilerleme raporunu kapatma bağlantısının imzalı anahtarı (süresiz; eski e-postalardaki bağlantı da çalışır)."""
+        return signing.dumps(str(self.pk), salt=WEEKLY_REPORT_SALT)
+
+    def get_weekly_report_url(self):
+        return reverse("page:weekly_report", kwargs={"token": self.weekly_report_token()})
+
+    def set_weekly_progress_email(self, on):
+        self.weekly_progress_email = on
+        self.save(update_fields=["weekly_progress_email"])
 
     def clean(self):
         super().clean()

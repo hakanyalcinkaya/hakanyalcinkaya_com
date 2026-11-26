@@ -1,0 +1,33 @@
+{% extends "_base/base.html" %}
+
+{% block title %}Haftalık ilerleme raporu — Hakan Yalçınkaya{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center py-lg-4">
+    <div class="col-sm-10 col-md-8 col-lg-6 col-xl-5">
+      <div class="text-center">
+        {% if report_user.weekly_progress_email %}
+        <h1 class="h2 fw-semibold mb-1">Haftalık ilerleme raporu</h1>
+        <p class="text-body-secondary"><b class="text-body">{{ report_user.email }}</b> adresine her pazartesi gelen ilerleme raporu şimdilik gönderilmesin mi?</p>
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" name="action" value="turn_off" class="btn btn-primary btn-lg fs-6">Kapat</button>
+        </form>
+        <a href="{% url 'page:library' %}" class="btn btn-link link-secondary mt-2">Vazgeç</a>
+        {% else %}
+        <span class="d-inline-flex align-items-center justify-content-center rounded bg-body-secondary text-body-secondary hy-icon-tile" aria-hidden="true"><i class="bi bi-envelope-x fs-3"></i></span>
+        <h1 class="h2 fw-semibold mt-3">Haftalık ilerleme raporu kapatıldı</h1>
+        <p class="text-body-secondary"><b class="text-body">{{ report_user.email }}</b> adresine artık haftalık ilerleme raporu gönderilmeyecek.</p>
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" name="action" value="turn_on" class="btn btn-outline-primary">Geri aç</button>
+        </form>
+        <p class="small text-body-tertiary mt-3 mb-0">Bu ayarı <a href="{% url 'page:account_settings' %}">hesap ayarlarından</a> da değiştirebilirsin. Sipariş ve şifre e-postaları bundan etkilenmez.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

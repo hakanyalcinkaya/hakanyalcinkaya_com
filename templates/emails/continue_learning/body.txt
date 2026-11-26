@@ -1,0 +1,19 @@
+{% extends "emails/base.txt" %}
+{% block content %}Merhaba{% if greeting_name %} {{ greeting_name }}{% endif %},
+
+{% if is_started %}{{ course_title }}
+{% if completed_this_week %}- Bu hafta {{ completed_this_week }} ders tamamladın.
+{% endif %}- İlerlemen: %{{ progress_percent }} ({{ completed_total }} / {{ lesson_total }} ders tamam)
+- Kaldığın ders: {{ lesson_title }}
+
+Kaldığın yerden devam et:
+{{ lesson_url }}{% else %}{{ course_title }} kursuna henüz başlamadın. İlk ders seni bekliyor: {{ lesson_title }}
+
+Kursa başla:
+{{ lesson_url }}{% endif %}{% if other_courses %}
+
+Diğer kursların:
+{% for course in other_courses %}- {{ course.title }}: %{{ course.progress }}
+{% endfor %}{% endif %}{% endblock %}
+{% block footer %}Bu e-postayı {{ email }} adresiyle kurslarındaki ilerlemeni haftalık olarak görmek için alıyorsun.{% if turn_off_url %}
+Haftalık ilerleme raporunu şimdilik kapat: {{ turn_off_url }}{% endif %}{% endblock %}

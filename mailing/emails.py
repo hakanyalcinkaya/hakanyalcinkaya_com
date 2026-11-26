@@ -41,8 +41,15 @@ COURSE_VARIABLES = {
 }
 
 
-def _email(label, group, description, variables, recipient="user"):
-    return {"label": label, "group": group, "description": description, "variables": variables, "recipient": recipient}
+def _email(label, group, description, variables, recipient="user", unsubscribe=None):
+    """unsubscribe: tek tıkla çıkma bağlantısını taşıyan değişken (List-Unsubscribe başlıkları ona konur); bülten
+    e-postalarında unsubscribe_url'dir."""
+    if unsubscribe is None and recipient == "subscriber":
+        unsubscribe = "unsubscribe_url"
+    return {
+        "label": label, "group": group, "description": description, "variables": variables, "recipient": recipient,
+        "unsubscribe": unsubscribe,
+    }
 
 
 # Sitenin gönderebileceği e-postalar. "recipient": user (öğrenci), subscriber (bülten), guest (hesabı olmayan), admin (yönetici).
@@ -145,6 +152,26 @@ EMAILS = {
             "completed_at": "Bitirme tarihi",
             "review_url": "Kursu değerlendirme bağlantısı",
         },
+    ),
+    "continue_learning": _email(
+        "Haftalık ilerleme raporu",
+        "Kurs",
+        "Her pazartesi 10:00, bitmemiş kursu olan aktif öğrenciye (son 7 günde gelmiş, en az bir ders izlemiş): öne çıkan "
+        "kursun haftalık özeti, kaldığı derse düğme, diğer bitmemiş kursları (learning.weekly_report).",
+        {
+            **COMMON_VARIABLES,
+            **COURSE_VARIABLES,
+            "lesson_title": "Kaldığı ders; kursa hiç başlamadıysa ilk ders",
+            "lesson_url": "O dersin sayfası",
+            "is_started": "Kursa başlamış mı (düğme: Kaldığın yerden devam et / Kursa başla)",
+            "completed_total": "Tamamlanan ders sayısı",
+            "lesson_total": "Yayındaki ders sayısı",
+            "progress_percent": "İlerleme (%0-100)",
+            "completed_this_week": "Raporun 7 gününde tamamlanan ders sayısı",
+            "other_courses": "Diğer bitmemiş kurslar (en çok 3); her biri: title, url, progress",
+            "turn_off_url": "Raporu kapatma sayfası (imzalı, giriş gerektirmez)",
+        },
+        unsubscribe="turn_off_url",
     ),
     "review_approved": _email(
         "Yorumun yayınlandı",
@@ -334,11 +361,12 @@ def send_email(key, to, context, user=None, batch=None, from_email=None, reply_t
     if user is None:
         user = get_user_model().objects.filter(email__iexact=to).first()
     log = EmailLog(batch=batch, template=key, to_email=to, user=user, delivered_to=getattr(settings, "EMAIL_REDIRECT_TO", "") or to)
-    unsubscribe_url = context.get("unsubscribe_url") if EMAILS[key]["recipient"] == "subscriber" else None
+    unsubscribe_key = EMAILS[key]["unsubscribe"]
+    unsubscribe_url = context.get(unsubscribe_key) if unsubscribe_key else None
     if unsubscribe_url:
         # Abonelikten çıkışın hangi e-postadan geldiği kaydedilsin.
         unsubscribe_url = _with_query(unsubscribe_url, e=log.token)
-        context = {**context, "unsubscribe_url": unsubscribe_url}
+        context = {**context, unsubscribe_key: unsubscribe_url}
     subject, text, html = render_email(key, context)
     secrets = sensitive_values(context)
     message = EmailMultiAlternatives(subject, text, from_email or settings.DEFAULT_FROM_EMAIL, [to], reply_to=reply_to)
@@ -472,6 +500,17 @@ def sample_context(key):
         "order_cancelled": {"items": items[:1], "order_total": "₺899", "access_revoked": False},
         "course_granted": {"grant_reason": "Hediye", "sender_name": "Mehmet K."},
         "course_completed": {"lesson_total": 335, "completed_at": when, "review_url": f"{site}/react/#yorumlar"},
+        "continue_learning": {
+            "lesson_title": "useEffect ile veri çekme",
+            "lesson_url": f"{site}/courses/react/hooks/useeffect-ile-veri-cekme/",
+            "is_started": True,
+            "completed_total": 112,
+            "lesson_total": 335,
+            "progress_percent": 33,
+            "completed_this_week": 4,
+            "other_courses": [{"title": items[1]["title"], "url": items[1]["url"], "progress": 0}],
+            "turn_off_url": f"{site}/my-courses/weekly-report/ornek/",
+        },
         "review_approved": {"rating": 5, "review_text": "Projelerle ilerlemek konuları kalıcı hâle getirdi."},
         "newsletter_confirm": {"confirm_url": f"{site}/newsletter/confirm/?ornek"},
         "newsletter": {

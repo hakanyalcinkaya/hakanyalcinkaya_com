@@ -61,6 +61,7 @@ from page.catalog import (
 )
 from page.forms import (
     AppearanceForm,
+    NotificationsForm,
     CheckoutForm,
     CouponForm,
     PersonalDiscountForm,
@@ -918,6 +919,7 @@ SETTINGS_FORMS = {
     "password": (PasswordChangeForm, "Şifren değiştirildi. Diğer cihazlardaki oturumların kapatıldı."),
     "player": (PlayerPreferenceForm, "Video oynatma tercihlerin kaydedildi."),
     "appearance": (AppearanceForm, "Görünüm tercihlerin kaydedildi."),
+    "notifications": (NotificationsForm, "Bildirim tercihlerin kaydedildi."),
 }
 
 
@@ -958,6 +960,7 @@ def account_settings(request):
             "password_form": forms["password"],
             "player_form": forms["player"],
             "appearance_form": forms["appearance"],
+            "notifications_form": forms["notifications"],
         },
     )
 
@@ -1033,6 +1036,32 @@ def newsletter_unsubscribe_link(request, token):
         request.session[UNSUBSCRIBED_SESSION_KEY] = subscriber.email
         return redirect("page:newsletter_unsubscribe")
     return render(request, "page/newsletter_unsubscribe.html", {"link_subscriber": subscriber})
+
+
+@csrf_exempt
+def weekly_report(request, token):
+    """Haftalık ilerleme raporundaki "şimdilik kapat" bağlantısı; giriş gerektirmez, yetkiyi imzalı anahtar verir.
+    Bağlantıyı önceden açan e-posta tarayıcıları yanlışlıkla kapatmasın diye rapor düğmeyle (POST) kapanır; e-posta
+    istemcilerinin tek tıkla kapatması (List-Unsubscribe-Post) CSRF anahtarı taşıyamadığı için muaftır. `?e=` hangi
+    e-postadan kapatıldığını gösterir (mailing.EmailLog)."""
+    user = User.objects.for_weekly_report_token(token).first()
+    if user is None:
+        raise Http404
+    action = request.POST.get("action") if request.method == "POST" else None
+    one_click = request.method == "POST" and request.POST.get("List-Unsubscribe") == "One-Click"
+    if action == "turn_off" or one_click:
+        user.set_weekly_progress_email(False)
+        log = EmailLog.objects.for_token(request.GET.get("e", "")).filter(user=user).first()
+        if log is not None:
+            log.record_unsubscribe()
+        if one_click:
+            return HttpResponse()
+        return redirect(request.get_full_path())
+    if action == "turn_on":
+        user.set_weekly_progress_email(True)
+        messages.success(request, "Haftalık ilerleme raporu yeniden açıldı.")
+        return redirect(request.get_full_path())
+    return render(request, "page/weekly_report.html", {"report_user": user})
 
 
 def newsletter_manage(request, token):

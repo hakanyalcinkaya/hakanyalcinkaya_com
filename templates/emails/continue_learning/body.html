@@ -1,0 +1,31 @@
+{% extends "emails/base.html" %}
+{% block title %}Haftalık ilerleme raporun{% endblock %}
+{% block preheader %}{% if is_started %}{{ lesson_title }} dersinden devam et.{% else %}İlk ders seni bekliyor: {{ lesson_title }}.{% endif %}{% endblock %}
+{% block eyebrow %}Haftalık ilerleme raporu{% endblock %}
+{% block heading %}{{ course_title }}{% endblock %}
+{% block content %}
+<p style="margin: 0 0 14px;">Merhaba{% if greeting_name %} {{ greeting_name }}{% endif %},</p>
+{% if is_started %}
+<table width="100%" border="0" cellspacing="0" cellpadding="0" role="presentation" style="margin: 0 0 14px;"><tbody>
+{% if completed_this_week %}{% include "emails/modules/stat_row.html" with label="Bu hafta tamamladığın ders" value=completed_this_week note="" %}{% endif %}
+{% with total=lesson_total|stringformat:"d" done=completed_total|stringformat:"d" percent=progress_percent|stringformat:"d" %}{% include "emails/modules/stat_row.html" with label="İlerlemen" value="%"|add:percent note=done|add:" / "|add:total|add:" ders tamam" %}{% endwith %}
+{% include "emails/modules/stat_row.html" with label="Kaldığın ders" value=lesson_title note="" %}
+</tbody></table>
+{% else %}
+<p style="margin: 0 0 14px;"><strong>{{ course_title }}</strong> kursuna henüz başlamadın. İlk ders seni bekliyor: <strong>{{ lesson_title }}</strong>.</p>
+{% endif %}
+{% endblock %}
+{% block cta %}{% if is_started %}{% include "emails/modules/cta_card.html" with cta_title="Kaldığın yerden devam et" cta_text="" url=lesson_url label="Kaldığın yerden devam et" cta_note="" %}{% else %}{% include "emails/modules/cta_card.html" with cta_title="Kursa başla" cta_text="" url=lesson_url label="Kursa başla" cta_note="" %}{% endif %}{% endblock %}
+{% block after_content %}{% if other_courses %}
+<table width="100%" border="0" cellspacing="0" cellpadding="0" role="presentation"><tbody><tr><td height="8" style="font-size: 1px; line-height: 1px;">&nbsp;</td></tr></tbody></table>
+<table border="0" cellpadding="0" cellspacing="0" width="100%" role="presentation"><tbody><tr>
+<td class="pc-sm-p-35-30 pc-xs-p-25-20" style="padding: 10px 40px 30px; background-color: #ffffff; border-radius: 8px;" valign="top" bgcolor="#ffffff">
+<div class="pc-fb-font" style="font-family: 'Fira Sans', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 26px; color: #4B4B4B;">
+{% include "emails/modules/section_title.html" with title="Diğer kursların" url="" %}
+<table width="100%" border="0" cellspacing="0" cellpadding="0" role="presentation"><tbody>
+{% for course in other_courses %}{% with percent=course.progress|stringformat:"d" %}{% include "emails/modules/stat_row.html" with label=course.title value="%"|add:percent note="" %}{% endwith %}
+{% endfor %}</tbody></table>
+</div>
+</td></tr></tbody></table>
+{% endif %}{% endblock %}
+{% block footer %}Bu e-postayı {{ email }} adresiyle kurslarındaki ilerlemeni haftalık olarak görmek için alıyorsun.{% if turn_off_url %}<br><a href="{{ turn_off_url }}" style="color: #9B9B9B;">Haftalık ilerleme raporunu şimdilik kapat</a>{% endif %}{% endblock %}

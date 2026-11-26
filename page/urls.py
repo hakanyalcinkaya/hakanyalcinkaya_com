@@ -42,6 +42,7 @@ urlpatterns = [
     path("account/password-reset/<uidb64>/<token>/", views.PasswordResetConfirmView.as_view(), name="password_reset_confirm"),
     path("account/settings/", views.account_settings, name="account_settings"),
     path("account/player-preferences/", views.player_preferences, name="player_preferences"),
+    path("account/weekly-report/<str:token>/", views.weekly_report, name="weekly_report"),
     path("newsletter/confirm/", views.newsletter_confirm, name="newsletter_confirm"),
     path("newsletter/confirm/<uuid:token>/", views.newsletter_activate, name="newsletter_activate"),
     path("newsletter/resend/", views.newsletter_resend, name="newsletter_resend"),

@@ -288,6 +288,23 @@ echo '30 1 * * * deploy cd /var/www/hakanyalcinkaya/hakanyalcinkaya_dj && /var/E
 
 Denemek için: `manage.py mask_visitor_ips --dry-run`.
 
+## 18. Haftalık ilerleme raporu
+
+Her pazartesi Türkiye saatiyle 10:00'da, bitmemiş kursu olan aktif öğrencilere haftalık ilerleme raporu gider
+(`send_continue_emails`, `learning/weekly_report.py`). Aynı hafta yeniden çalışırsa raporu almış olana ikinci kez
+göndermez. Saat, günlük rapordaki gibi sunucunun saat dilimine göre yazılır: sunucu UTC ise `0 7 * * 1`, Europe/Istanbul
+ise `0 10 * * 1`.
+
+```bash
+sudo touch /var/www/hakanyalcinkaya/log/continue-email.log && sudo chown deploy:www-data /var/www/hakanyalcinkaya/log/continue-email.log
+echo '0 7 * * 1 deploy cd /var/www/hakanyalcinkaya/hakanyalcinkaya_dj && /var/Env/hakanyalcinkaya_312/bin/python manage.py send_continue_emails >> /var/www/hakanyalcinkaya/log/continue-email.log 2>&1' | sudo tee /etc/cron.d/hakanyalcinkaya-continue-email
+```
+
+Denemek için (göndermeden): `sudo -u deploy -H /var/Env/hakanyalcinkaya_312/bin/python manage.py send_continue_emails --dry-run`
+(proje klasöründe); alıcıları ve ilk raporun düz metnini yazar. Yalnız test alıcılarına (yönetimde kullanıcının "e-posta
+test alıcısı" kutusu) kendi verileriyle göndermek için `--test`; bu gönderim haftanın gönderimine sayılmaz. Gönderilen
+raporlar Stüdyo → E-posta kayıtlarında "Haftalık ilerleme raporu" olarak görünür.
+
 ## Güncelleme (deploy)
 
 `main`'e push edilince GitHub Actions sunucuyu kendisi günceller: kurulum ve kullanım [DEPLOY.md](DEPLOY.md). Elle

@@ -297,6 +297,26 @@ class AppearanceForm(StyledFormMixin, forms.ModelForm):
         )
 
 
+class NotificationsForm(StyledFormMixin, forms.ModelForm):
+    """Hesap ayarları → Bildirimler: haftalık ilerleme raporu açık mı (raporun altındaki bağlantıyla da kapanır)."""
+
+    class Meta:
+        model = User
+        fields = ("weekly_progress_email",)
+        labels = {"weekly_progress_email": "Haftalık ilerleme raporu"}
+        help_texts = {
+            "weekly_progress_email": "Bitmemiş kursun varsa her pazartesi ilerlemeni özetleyen ve kaldığın derse götüren bir e-posta."
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, instance=user, prefix="notifications", **kwargs)
+        self.helper.layout = Layout(
+            Hidden("action", "notifications"),
+            "weekly_progress_email",
+            submit("Kaydet", icon="bi-check-lg", css_class="btn-primary"),
+        )
+
+
 class ReviewForm(forms.Form):
     """Kursu alan kullanıcının değerlendirmesi: puan zorunlu, yorum isteğe bağlı. Her kayıt yeniden onaya gider."""
 

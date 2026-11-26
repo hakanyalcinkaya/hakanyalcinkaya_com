@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models
-from django.db.models import Case, Count, IntegerField, OuterRef, Q, Subquery, Value, When
+from django.db.models import Case, Count, F, IntegerField, OuterRef, Q, Subquery, Value, When
 from django.db.models.functions import Cast, Coalesce, Round
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -34,6 +34,11 @@ class EnrollmentQuerySet(models.QuerySet):
 
     def finished(self):
         return self.filter(completed_at__isnull=False)
+
+    def unfinished(self):
+        """Bitmemiş kurs (GLOSSARY.md): yayındaki derslerin hepsi tamamlanmamış; yayında dersi olmayan kurs girmez.
+        completed_at'e bakmaz (kod o alanı doldurmuyor); kursa yeni ders eklenince bitmiş kurs yeniden bitmemiş olur."""
+        return self.with_progress().filter(lesson_total__gt=0, completed_total__lt=F("lesson_total"))
 
     def has_access(self, user, course):
         """Kullanıcının kursa erişimi var mı (satın alma, paket, hediye, manuel ya da eski platformdan aktarım)."""
