@@ -1,4 +1,4 @@
-"""Cloudflare Turnstile: herkese açık formlarda bot doğrulaması (giriş, kayıt, şifremi unuttum, misafir destek formu).
+"""Cloudflare Turnstile: herkese açık formlarda bot doğrulaması (giriş, kayıt, şifremi unuttum, misafir destek formu, bülten aboneliği).
 Anahtar tanımlı değilse kapalıdır; form doğrulamasız çalışır.
 
 Forma TurnstileMixin eklenir (form sınıfından önce) ve düzeninde gönder düğmesinden önce `*self.turnstile_fields()`

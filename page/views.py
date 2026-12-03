@@ -91,7 +91,7 @@ PERSONAL_DISCOUNT_IP_LIMIT = (10, 60 * 60)
 
 def _newsletter(request):
     if request.method == "POST":
-        form = NewsletterForm(request.POST)
+        form = NewsletterForm(request.POST, remote_ip=client_ip(request))
         if form.is_valid() and not (
             ratelimit.allow("newsletter-ip", client_ip(request), *NEWSLETTER_IP_LIMIT)
             and ratelimit.allow_email("newsletter-email", form.cleaned_data["email"])

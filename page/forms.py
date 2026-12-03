@@ -94,7 +94,7 @@ def name_field(label="Ad soyad", placeholder="Adın", autocomplete="name", noun=
     )
 
 
-class NewsletterForm(StyledForm):
+class NewsletterForm(TurnstileMixin, StyledForm):
     name = name_field(label="İsim")
     email = email_field()
 
@@ -103,6 +103,7 @@ class NewsletterForm(StyledForm):
         self.helper.form_tag = False
         self.helper.layout = Layout(
             Row(Column("name", css_class="col-sm-6"), Column("email", css_class="col-sm-6")),
+            *self.turnstile_fields(),
             submit("Abone Ol", icon="bi-send", css_class="btn-outline-secondary btn-lg fs-6 w-100"),
         )
 

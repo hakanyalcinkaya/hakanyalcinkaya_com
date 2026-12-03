@@ -38,6 +38,8 @@
           {% endif %}
         </div>
         {% else %}
+        {# Bot doğrulaması: betik yalnız form gösterildiğinde yüklenir. #}
+        {% include "_base/turnstile_script.html" %}
         <form method="post" action="{% url 'page:index' %}#bulten" novalidate aria-describedby="bulten-not">
           {% csrf_token %}
           {% crispy form %}
